@@ -1,0 +1,162 @@
+<!-- Contenedor completo del chat -->
+<div class="chat-container">
+
+    <header class="chat-header">
+        <div class="user-info">
+            <img 
+                src="{{usuario?.photoURL}}"
+                alt="imagen del usuario"
+                class="user-avatar"
+                (error)="manejoErrorImagen($event)"
+            >
+
+            <div class="user-details">
+                <h2 class="user-name">{{ usuario?.displayName }}</h2>
+                <p class="user-email">{{ usuario?.email }}</p>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <button
+                class="logout-btn"
+                (click)="CerrarSesion()"
+            >
+                Salir
+            </button>
+        </div>
+    </header>
+
+    <main class="chat-messages" #messagesContainer>
+
+        <!-- Si no hay mensajes y no está cargando -->
+        @if (mensajes.length === 0 && !cargandoHistorial) {
+            <div class="welcome-message">
+                <div class="welcome-content">
+                    <div class="welcome-icon">🤖</div>
+                    <h2>Bienvenido al chat</h2>
+                    <p>Puedo ayudarte con tus tareas de programacion</p>
+                    <p class="welcome-tip">
+                        <strong>Consejo:</strong>
+                        Sé específico en tus preguntas para obtener mejores resultados.
+                    </p>
+                </div>
+            </div>
+        }
+
+        <!-- Si está cargando historial -->
+        @if (cargandoHistorial) {
+            <div class="loading-history">
+                <div class="loading-spinner"></div>
+                <p>Cargando tu historial de mensajes...</p>
+            </div>
+        }
+
+        <!-- Lista de mensajes -->
+        <div class="messages-list">
+
+            @for (mensaje of mensajes; track $index) {
+
+                <div class="message-wrapper"
+                    [class.user-message]="mensaje.tipo === 'usuario'"
+                    [class.assistant-message]="mensaje.tipo === 'asistente'"
+                >
+
+                    <!-- Mensaje del usuario -->
+                    @if (mensaje.tipo === 'usuario') {
+                        <div class="message user-msg">
+                            <div class="message-content">
+                                <p>{{ mensaje.contenido }}</p>
+                            </div>
+                            <div class="message-time">
+                                <p>{{ formatearHora(mensaje.fechaEnvio) }}</p>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Mensaje del asistente -->
+                    @if (mensaje.tipo === 'asistente') {
+                        <div class="message assistant-msg">
+
+                            <div class="message-avatar">
+                                🐼
+                            </div>
+
+                            <div class="message-bubble">
+
+                                <div class="message-content">
+                                    <p [innerHTML]="formatearMensajeAsistente(mensaje.contenido)"></p>
+                                </div>
+
+                                <div class="message-time">
+                                    {{ formatearHora(mensaje.fechaEnvio) }}
+
+                                    @if (mensaje.estado === 'error') {
+                                        <span class="error-indicator">⚠️</span>
+                                    }
+
+                                </div>
+
+                            </div>
+
+                        </div>
+                    }
+
+                </div>
+
+            }
+
+            <!--Si el asistente esta escribiendo un mensaje-->
+            @if(asistenteescribiendo){
+                <div class="message-wrapper assistant-message">
+                    <div class="message assistant-msg typing">
+                        <div class="message-avatar">
+                            🐼
+                        </div>
+                        <div class="message-bubble">
+                            <div class="typing-indicator">
+                                <div class="typing-dots">
+                                        <span></span>
+                                        <span></span>
+                                        <span></span>
+                                </div>
+                                <p class="typing-text">El asistente está escribiendo...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </main>
+    <footer class="chat-input">
+        <form
+        class="input-form"
+        (ngSubmit)="enviarmensaje()"
+        #chatForm="ngForm"
+    >
+    <div class="input-wrapper">
+        <textarea
+        name="mensaje"
+        #mensajeInput
+        [(ngModel)]="mensajetexto"
+        placeholder="estcribe tu mensaje qui,(presiona enter + shift para salto de linea)"
+        class="message-input"
+        (keydown)="MantenerTeclaPresionada($event)"
+        [disabled]="enviandoMensaje || asistenteescribiendo"
+        ></textarea>
+    </div>
+    <button
+    type="submit"
+    class="send-btn"
+    [disabled]="!mensajetexto.trim() || enviandoMensaje || asistenteescribiendo"
+    [class.sending]="enviandoMensaje"
+    >
+    @if (enviandoMensaje) {
+        <span></span>
+    }
+    @if (!enviandoMensaje) {
+        <span class="sending-spinner"></span>
+    }
+    </button>
+    </form>
+    </footer>
+</div>
